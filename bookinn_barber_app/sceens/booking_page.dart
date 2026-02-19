@@ -1,7 +1,6 @@
-import 'package:bookinn_barber_app/sceens/handle_booking_page.dart';
 import 'package:flutter/material.dart';
-import 'package:path/path.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:booking_barber_app/screens/confirm_booking_page.dart'; // confirmation step
 
 class BookingPage extends StatefulWidget {
   const BookingPage({super.key});
@@ -11,14 +10,14 @@ class BookingPage extends StatefulWidget {
 }
 
 class _BookingPageState extends State<BookingPage> {
-  DateTime selectadDay = DateTime.now(); //วันที่ภูกเลือกไปแล้ว
-  DateTime focusedDay = DateTime.now(); //วันที่เลือก
-  String? selectedTime; //เวลาที่ถูฏเลือก
-  String? selectedService; //รูปแบบการทำผมที่เลือก
+  DateTime selectadDay = DateTime.now();
+  DateTime focusedDay = DateTime.now();
+  CalendarFormat calendarFormat = CalendarFormat.month;
+  String? selectedTime;
+  String? selectedService;
   String? selectedDate;
   List<String> occupiedSlots = [];
 
-  //รายการบริการของร้านทำผม
   List<String> service = [
     'ตัดผมชาย',
     'ตัดผมหญิง',
@@ -26,8 +25,6 @@ class _BookingPageState extends State<BookingPage> {
     'ทำสีผม',
     'โกนหนวด',
   ];
-
-  //รายการเวลาที่รับจอง
   List<String> allTimeSlot = [
     '09:00',
     '10:00',
@@ -40,11 +37,11 @@ class _BookingPageState extends State<BookingPage> {
 
   Future<void> loadOccupiedSlot() async {
     selectedDate = selectadDay.toIso8601String().split('T')[0];
-    //var occupied = occupiedSlots;
-
     setState(() {
       occupiedSlots = [];
       selectedTime = null;
+      //occupiedSlots = ['09:00', '10:00']
+      //selectedDate = null;
     });
   }
 
@@ -53,20 +50,21 @@ class _BookingPageState extends State<BookingPage> {
     return Scaffold(
       appBar: AppBar(title: Text('จองคิวทำผม')),
       body: SingleChildScrollView(
-        //ป้องกันหน้าจอล้น
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start, //จัดเรียงwidget จากข้างบน
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            //1. ส่งนของวันที่ calender
+            // 1. ปฏิทิน
             TableCalendar(
               focusedDay: focusedDay,
               firstDay: DateTime.now(),
               lastDay: DateTime.now().add(Duration(days: 30)),
-              selectedDayPredicate: (day) {
-                //ตรวจสอบวันที่ วันในปฏิทิน
-                return isSameDay(selectadDay, day);
+              calendarFormat: calendarFormat,
+              onFormatChanged: (format) {
+                setState(() {
+                  calendarFormat = format;
+                });
               },
+              selectedDayPredicate: (day) => isSameDay(selectadDay, day),
               onDaySelected: (stdDay, fcsay) {
                 setState(() {
                   selectadDay = stdDay;
@@ -75,13 +73,12 @@ class _BookingPageState extends State<BookingPage> {
                 loadOccupiedSlot();
               },
             ),
-            //2. ส่วนของเลือกรูปแบบการบริการ
-            //Text('วันที่เลือก $selectedDate'),
-            //Text(DateTime.now().toIso8601String()),
+
+            // 2. เลือกบริการ
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Text(
-                'เลือกรูปแบบบริการ:  ',
+                'เลือกรูปแบบบริการ:',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
@@ -108,43 +105,44 @@ class _BookingPageState extends State<BookingPage> {
                 }).toList(),
               ),
             ),
-            //3. ส่วนเลือกเวลา
+
+            // 3. เลือกเวลา
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
               child: Text(
-                'เลือกเวลาที่ว่าง: ',
+                'เลือกเวลาที่ว่าง:',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
             GridView.builder(
-              shrinkWrap: true, //เพื่อให้ Gridview อยู่ใน SinglechildSgilds
+              shrinkWrap: true,
+              physics:
+                  NeverScrollableScrollPhysics(), // เพิ่มบรรทัดนี้ให้ scroll ไม่ชนกัน
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4, //จำนวน 4 คอลัม ต่อ 1 แถว
-                childAspectRatio: 2, //ความกว้าง 2 เท่าของความสูง
+                crossAxisCount: 4,
+                childAspectRatio: 2,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
               ),
               itemCount: allTimeSlot.length,
               itemBuilder: (context, index) {
                 var time = allTimeSlot[index];
-                var isFull = occupiedSlots.contains(time); //ตรวจสอบเวลา time อยู่ในรายการที่จองหรือไม่
+                var isFull = occupiedSlots.contains(time);
                 var isSelected = selectedTime == time;
 
                 return GestureDetector(
                   onTap: isFull
                       ? null
-                      : () => setState(() {
-                          selectedTime = time;
-                        }),
+                      : () => setState(() => selectedTime = time),
                   child: Container(
                     decoration: BoxDecoration(
                       color: isFull
                           ? Colors.grey
-                          : (isSelected  ? Colors.blue : Colors.white),
-                          border: Border.all(
-                            color: isSelected ? Colors.blue : Colors.white
-                          ),
-                          borderRadius: BorderRadius.circular(8)
+                          : (isSelected ? Colors.blue : Colors.white),
+                      border: Border.all(
+                        color: isSelected ? Colors.blue : Colors.white,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
                     child: Text(time),
@@ -152,28 +150,47 @@ class _BookingPageState extends State<BookingPage> {
                 );
               },
             ),
-            //4. ปุ่มยืนยันการจอง
+
+            // 4. ปุ่มยืนยันการจอง
             Padding(
               padding: EdgeInsets.all(24),
               child: SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: (){
+                  onPressed: () {
+                    if (selectedTime == null || selectedService == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'กรุณาเลือกรูปแบบบริการและเวลาให้ครบถ้วน',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => HandleBookingPage()
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            // go to confirmation step before final save
+                            ConfirmBookingPage(
+                          selectedDate: selectadDay,
+                          selectedTime: selectedTime!,
+                          selectedService: selectedService!,
+                        ),
                       ),
                     );
-                    HandleBookingPage();
                   },
                   style: ElevatedButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)
-                    )
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  child: Text('ยืนยันการจอง')),
-              ),)
+                  child: Text('ยืนยันการจอง'),
+                ),
+              ),
+            ),
           ],
         ),
       ),
